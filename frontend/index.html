@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ER-OPTIMIZE | Emergency Vehicle Route Optimization</title>
+    <!-- Leaflet GIS CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- App Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+    <!-- EMERGENCY HOTLINE REFERENCE BAR -->
+    <div class="hotline-bar">
+        <div style="display: flex; align-items: center; gap: 6px;">
+            <span>🚨 <strong>GREATER NOIDA EMERGENCY NETWORK</strong></span>
+            <span style="color: var(--text-muted);">| 24x7 Assistance</span>
+        </div>
+        <div class="hotline-items">
+            <div class="hotline-item"><span>Helpline:</span> <span class="hotline-num">112</span></div>
+            <div class="hotline-item"><span>Ambulance:</span> <span class="hotline-num">102</span></div>
+            <div class="hotline-item"><span>Fire:</span> <span class="hotline-num">101</span></div>
+            <div class="hotline-item"><span>Police:</span> <span class="hotline-num">100</span></div>
+        </div>
+    </div>
+
+    <!-- TOP MASTER NAVIGATION -->
+    <header class="navbar">
+        <div class="brand-container" onclick="switchToCitizenHome()">
+            <div class="brand-logo">+</div>
+            <div>
+                <div class="brand-title">ER-OPTIMIZE</div>
+                <div class="brand-subtitle" id="nav-portal-title">Citizen Emergency Portal</div>
+            </div>
+        </div>
+
+        <!-- ROLE-BASED DYNAMIC NAVIGATION LINKS -->
+        <nav class="nav-links" id="nav-links-container">
+            <!-- Populated dynamically via JS: Citizen vs Org vs Admin -->
+        </nav>
+
+        <!-- PORTAL SELECTOR -->
+        <div class="portal-switcher">
+            <button id="btn-portal-citizen" class="portal-btn active" onclick="switchPortal('CITIZEN')">👤 Citizen</button>
+            <button id="btn-portal-org" class="portal-btn" onclick="switchPortal('ORGANIZATION')">🏢 Organization</button>
+            <button id="btn-portal-admin" class="portal-btn portal-admin" onclick="switchPortal('ADMIN')">🛡️ Admin</button>
+        </div>
+    </header>
+
+    <!-- ==================================================================== -->
+    <!-- 1. CITIZEN PORTAL                                                    -->
+    <!-- ==================================================================== -->
+
+    <!-- SCREEN 1.1: CITIZEN HOME (EXACTLY 2 COMPACT ACTION CARDS) -->
+    <main id="view-citizen-home" class="view-container active">
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 11px; color: var(--accent-red); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;">
+                Rapid Emergency Dispatch • Greater Noida
+            </div>
+            <h1 style="font-size: 22px; font-weight: 800; margin-top: 4px;">Good Morning, How can we help?</h1>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-top: 2px;">
+                Instant dispatch of nearest emergency units with route optimization.
+            </p>
+        </div>
+
+        <!-- EXACTLY 2 COMPACT CITIZEN ACTION CARDS -->
+        <div class="citizen-dashboard-grid">
+            <!-- CARD 1: RAISE EMERGENCY -->
+            <div class="citizen-action-card citizen-card-emergency" onclick="switchCitizenView('view-citizen-emergency')">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 30px;">🚨</span>
+                        <div>
+                            <h2 style="font-size: 17px; color: #f87171; font-weight: 700; margin-bottom: 2px;">Raise Emergency</h2>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Request immediate ambulance, fire truck, or police unit</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 18px; color: #f87171; font-weight: 800;">→</span>
+                </div>
+            </div>
+
+            <!-- CARD 2: TRACK ACTIVE EMERGENCY -->
+            <div class="citizen-action-card citizen-card-tracking" onclick="switchCitizenView('view-citizen-tracking')">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 30px;">📍</span>
+                        <div>
+                            <h2 style="font-size: 17px; color: #34d399; font-weight: 700; margin-bottom: 2px;">Track Active Emergency</h2>
+                            <p style="font-size: 12px; color: var(--text-secondary);">Monitor live location and estimated arrival time</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 18px; color: #34d399; font-weight: 800;">→</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- EMERGENCY PREPAREDNESS BANNER -->
+        <div class="card" style="margin-top: 20px; background: rgba(15, 23, 42, 0.6); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <strong>Need immediate assistance by phone?</strong>
+                <div style="font-size: 12px; color: var(--text-secondary);">National Emergency Helpline <strong>112</strong> operates 24x7 with priority dispatch.</div>
+            </div>
+            <a href="tel:112" class="btn btn-primary-red" style="padding: 6px 14px; font-size: 12px;">📞 Call 112 Now</a>
+        </div>
+    </main>
+
+    <!-- SCREEN 1.2: RAISE EMERGENCY (COMPACT SPLIT LAYOUT) -->
+    <main id="view-citizen-emergency" class="view-container">
+        <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h2 style="font-size: 18px; font-weight: 700;">🚨 Raise Emergency Request</h2>
+                <p style="font-size: 12px; color: var(--text-secondary);">
+                    Select emergency service and confirm your location. Nearest verified unit will be dispatched automatically.
+                </p>
+            </div>
+            <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="switchCitizenView('view-citizen-home')">← Back to Home</button>
+        </div>
+
+        <div class="emergency-split-layout">
+            <!-- LEFT CONTROLS -->
+            <div class="card">
+                <!-- 1. EMERGENCY TYPE -->
+                <div class="form-group">
+                    <label class="form-label">1. Emergency Service Required *</label>
+                    <div class="emergency-type-cards">
+                        <div class="type-select-card active" id="type-btn-medical" onclick="selectCitizenIncidentType('MEDICAL')">
+                            <div style="font-size: 22px;">🚑</div>
+                            <strong style="font-size: 12px; color: white;">Medical</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">Ambulance</div>
+                        </div>
+                        <div class="type-select-card" id="type-btn-fire" onclick="selectCitizenIncidentType('FIRE')">
+                            <div style="font-size: 22px;">🚒</div>
+                            <strong style="font-size: 12px; color: white;">Fire</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">Fire Engine</div>
+                        </div>
+                        <div class="type-select-card" id="type-btn-police" onclick="selectCitizenIncidentType('POLICE')">
+                            <div style="font-size: 22px;">🚓</div>
+                            <strong style="font-size: 12px; color: white;">Police</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">Patrol Unit</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. PRIORITY -->
+                <div class="form-group">
+                    <label class="form-label">Priority Level</label>
+                    <select id="citizen-input-priority" class="form-control">
+                        <option value="CRITICAL">Critical / Life Threatening</option>
+                        <option value="HIGH" selected>High Priority</option>
+                        <option value="NORMAL">Normal Priority</option>
+                    </select>
+                </div>
+
+                <!-- 3. LOCATION SELECTION -->
+                <div class="form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label class="form-label" style="margin-bottom: 0;">2. Emergency Location *</label>
+                        <span id="gps-accuracy-badge" class="badge badge-blue" style="display: none; font-size: 10px;">Accuracy: ±<span id="gps-accuracy-val">--</span>m</span>
+                    </div>
+                    
+                    <button type="button" id="btn-toggle-gps" class="btn btn-blue" style="width: 100%; margin-bottom: 8px;" onclick="toggleCitizenLiveGps()">
+                        📍 Use My Current Location (Live GPS)
+                    </button>
+                    <div id="gps-feedback-msg" style="font-size: 11px; margin-bottom: 8px; display: none;"></div>
+
+                    <label class="form-label" style="font-size: 11px;">Or enter location manually:</label>
+                    <input type="text" id="citizen-input-location" class="form-control" value="Sector 37, Greater Noida" oninput="stopCitizenLiveGps('Manual text entry')" />
+                    
+                    <!-- QUICK PRESET TAGS -->
+                    <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;">
+                        <span style="font-size: 10px; color: var(--text-muted); align-self: center;">Presets:</span>
+                        <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4740, 77.5030, 'Pari Chowk, Greater Noida')">Pari Chowk</button>
+                        <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4680, 77.4990, 'Knowledge Park II, Greater Noida')">Knowledge Park II</button>
+                        <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4615, 77.4945, 'Sector 37, Greater Noida')">Sector 37</button>
+                        <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4630, 77.5100, 'Sector Alpha 1, Greater Noida')">Alpha 1</button>
+                    </div>
+                </div>
+
+                <!-- 4. CONTACT & DETAILS -->
+                <div class="form-group">
+                    <label class="form-label">Contact Phone *</label>
+                    <input type="text" id="citizen-input-phone" class="form-control" value="+91 98765 43210" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Additional Details (Optional)</label>
+                    <input type="text" id="citizen-input-desc" class="form-control" placeholder="Landmarks, condition, visible smoke..." />
+                </div>
+
+                <!-- SUBMIT BUTTON -->
+                <button class="btn btn-primary-red" style="width: 100%; padding: 11px; font-size: 13px; margin-top: 6px;" onclick="openEmergencyConfirmationModal()">
+                    🚨 Review & Confirm Emergency &gt;
+                </button>
+            </div>
+
+            <!-- RIGHT MAP PICKER (MAJORITY OF SPACE) -->
+            <div class="card" style="padding: 8px;">
+                <div id="map-citizen-picker" class="map-frame" style="height: 440px;"></div>
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px; display: flex; justify-content: space-between;">
+                    <span>Tap on map or drag marker to set exact location</span>
+                    <span id="picker-coords-text" style="color: #60a5fa;">[28.4615, 77.4945]</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- SIMPLE EMERGENCY CONFIRMATION MODAL -->
+    <div id="modal-emergency-confirm" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeEmergencyConfirmModal()">✕</button>
+            <div style="text-align: center; margin-bottom: 14px;">
+                <div style="font-size: 32px; margin-bottom: 4px;">⚠️</div>
+                <h3 style="color: #f87171; font-size: 16px;">Confirm Emergency Request</h3>
+                <p style="font-size: 12px; color: var(--text-secondary);">An emergency vehicle will be dispatched immediately.</p>
+            </div>
+
+            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; margin-bottom: 16px; font-size: 12px; line-height: 1.8;">
+                <div><strong>Service Type:</strong> <span id="confirm-type" style="color: #f87171; font-weight: 700;">Medical</span></div>
+                <div><strong>Location:</strong> <span id="confirm-location" style="color: white;">Sector 37, Greater Noida</span></div>
+                <div><strong>Location Source:</strong> <span id="confirm-loctype" style="color: #60a5fa;">Current Location</span></div>
+                <div><strong>Contact:</strong> <span id="confirm-phone" style="color: #cbd5e1;">+91 98765 43210</span></div>
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeEmergencyConfirmModal()">Cancel</button>
+                <button class="btn btn-primary-red" style="flex: 1.5;" onclick="executeCitizenDispatch()">🚨 Confirm & Dispatch Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VEHICLE ASSIGNMENT ANIMATION MODAL -->
+    <div id="modal-finding-vehicle" class="modal-overlay">
+        <div class="modal-box" style="text-align: center; padding: 24px 18px;">
+            <div style="font-size: 38px; margin-bottom: 8px;">🔍</div>
+            <h3 id="finding-status-text" style="color: white; font-size: 16px; margin-bottom: 6px;">Finding nearest available vehicle...</h3>
+            <p style="font-size: 12px; color: var(--text-secondary);">Evaluating road network conditions and optimal corridors...</p>
+        </div>
+    </div>
+
+    <!-- SCREEN 1.3: DEDICATED TRACKING PAGE (COMPACT) -->
+    <main id="view-citizen-tracking" class="view-container">
+        
+        <!-- EMPTY STATE (WHEN NO ACTIVE EMERGENCY) -->
+        <div id="tracking-empty-state" class="card" style="text-align: center; padding: 48px 20px; max-width: 600px; margin: 30px auto;">
+            <div style="font-size: 42px; margin-bottom: 10px;">📍</div>
+            <h2 style="font-size: 18px; margin-bottom: 6px;">No Active Emergency Request</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 18px; font-size: 13px;">
+                You do not currently have an active emergency call in progress.
+            </p>
+            <button class="btn btn-primary-red" style="padding: 10px 22px; font-size: 13px;" onclick="switchCitizenView('view-citizen-emergency')">
+                🚨 Raise Emergency Now &gt;
+            </button>
+        </div>
+
+        <!-- ACTIVE TRACKING SCREEN -->
+        <div id="tracking-active-state" style="display: none;">
+            <!-- COMPACT COMBINED STATUS PANEL -->
+            <div class="card" style="margin-bottom: 12px; padding: 12px 18px; background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(17, 26, 51, 0.95));">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 26px;" id="track-unit-icon">🚑</span>
+                        <div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <strong id="track-unit-id" style="color: #38bdf8; font-size: 16px;">Ambulance AMB-0002</strong>
+                                <span class="badge badge-green" id="track-status-pill">ON THE WAY</span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-secondary);" id="track-route-note">
+                                Live Citizen GPS active. Vehicle route telemetry is simulation-calibrated along road graph nodes.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COMPACT METRICS & RECALCULATE ACTION -->
+                    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                        <div>
+                            <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">ETA</div>
+                            <div style="font-size: 18px; font-weight: 800; color: #fbbf24;" id="track-eta-val">8 min</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Distance</div>
+                            <div style="font-size: 18px; font-weight: 800; color: white;" id="track-dist-val">3.2 km</div>
+                        </div>
+                        <button id="btn-recalculate-route" class="btn btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="requestDynamicRouteRecalculation()">
+                            🔄 Recalculate Route
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LARGE FULL-WIDTH TRACKING MAP -->
+            <div class="card" style="padding: 8px; margin-bottom: 12px;">
+                <div id="map-citizen-tracking" class="map-frame" style="height: 440px;"></div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
+                    <div>Dispatched Unit ───────────────→ Emergency Location</div>
+                    <div>Destination: <strong id="track-dest-address" style="color: white;">Sector 37, Greater Noida</strong></div>
+                </div>
+            </div>
+
+            <!-- IN-APP EMERGENCY STATUS NOTIFICATIONS FEED -->
+            <div class="card" style="padding: 12px 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="card-title" style="margin: 0; font-size: 13px;"><span>🔔</span><div>Live Emergency Status Updates</div></div>
+                    <span style="font-size: 10px; color: var(--text-muted);">Real-time dispatch timeline</span>
+                </div>
+                <div id="tracking-notifications-box" style="max-height: 130px; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 6px;">
+                    <div style="color: var(--text-muted); font-size: 11px;">Loading dispatch notifications...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- SCREEN 1.4: CITIZEN PROFILE -->
+    <main id="view-citizen-profile" class="view-container">
+        <div class="card" style="max-width: 540px; margin: 20px auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <div class="card-title" style="margin: 0;">
+                    <span>👤</span>
+                    <div>Citizen Profile</div>
+                </div>
+                <div id="citizen-auth-actions">
+                    <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="openCitizenAuthModal('LOGIN')">Login</button>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="openCitizenAuthModal('REGISTER')">Register</button>
+                </div>
+            </div>
+
+            <div id="citizen-profile-info">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="citizen-prof-name" class="form-control" value="Citizen Guest" readonly />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registered Email</label>
+                    <input type="text" id="citizen-prof-email" class="form-control" value="guest@gnoida.citizen.in" readonly />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" id="citizen-prof-phone" class="form-control" value="+91 98765 43210" readonly />
+                </div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 12px;">
+                    National Emergency Network Active • Ready for 24x7 Assistance
+                </div>
+            </div>
+
+            <!-- RECENT EMERGENCIES TABLE -->
+            <div id="citizen-history-section" style="margin-top: 18px; display: none;">
+                <h4 style="font-size: 13px; margin-bottom: 8px;">Your Recent Emergency Requests</h4>
+                <div style="overflow-x: auto;">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>ETA</th>
+                            </tr>
+                        </thead>
+                        <tbody id="citizen-history-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CITIZEN AUTH MODAL (LOGIN / REGISTER) -->
+    <div id="modal-citizen-auth" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeCitizenAuthModal()">✕</button>
+            <div style="display: flex; gap: 6px; margin-bottom: 14px;">
+                <button id="tab-cit-login" class="btn btn-blue" style="flex: 1;" onclick="switchCitizenAuthTab('LOGIN')">Citizen Login</button>
+                <button id="tab-cit-reg" class="btn btn-outline" style="flex: 1;" onclick="switchCitizenAuthTab('REGISTER')">Register</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <div id="cit-form-login">
+                <div class="form-group">
+                    <label class="form-label">Email Address *</label>
+                    <input type="email" id="cit-login-email" class="form-control" placeholder="your.name@example.com" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password *</label>
+                    <input type="password" id="cit-login-pwd" class="form-control" placeholder="Enter password" />
+                </div>
+                <button class="btn btn-blue" style="width: 100%; margin-top: 6px;" onclick="submitCitizenLogin()">Login</button>
+                <div id="cit-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+            </div>
+
+            <!-- REGISTRATION FORM -->
+            <div id="cit-form-reg" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Full Name *</label>
+                    <input type="text" id="cit-reg-name" class="form-control" placeholder="e.g. Aarav Sharma" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address *</label>
+                    <input type="email" id="cit-reg-email" class="form-control" placeholder="e.g. aarav@example.com" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone Number *</label>
+                    <input type="text" id="cit-reg-phone" class="form-control" placeholder="+91 98765 00000" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Set Password * (min 6 chars)</label>
+                    <input type="password" id="cit-reg-pwd" class="form-control" placeholder="Choose secure password" />
+                </div>
+                <button class="btn btn-green" style="width: 100%; margin-top: 6px;" onclick="submitCitizenRegister()">Create Citizen Account</button>
+                <div id="cit-reg-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 2. ORGANIZATION PORTAL                                               -->
+    <!-- ==================================================================== -->
+    <main id="view-org-portal" class="view-container">
+        <!-- ORG AUTH BOX (WHEN NOT LOGGED IN) -->
+        <div id="org-auth-wrapper">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div>
+                    <h2 style="font-size: 18px; font-weight: 700;">🏢 Organization Dispatch Portal</h2>
+                    <p style="font-size: 12px; color: var(--text-secondary);">
+                        Fleet operations for verified Hospitals, Fire Services, and Police Departments.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button id="btn-org-sub-login" class="btn btn-blue" onclick="switchOrgSubTab('LOGIN')">Portal Login</button>
+                    <button id="btn-org-sub-reg" class="btn btn-outline" onclick="switchOrgSubTab('REGISTER')">Register New Organization</button>
+                </div>
+            </div>
+
+            <!-- ORG LOGIN -->
+            <div id="org-box-login" class="card" style="max-width: 440px; margin: 16px auto;">
+                <div class="card-title"><span>🔐</span><div>Organization Login</div></div>
+                <div class="form-group">
+                    <label class="form-label">Official Email</label>
+                    <input type="email" id="org-email-input" class="form-control" value="sharda.hospital@gnoida.gov.in" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="org-pwd-input" class="form-control" value="password123" />
+                </div>
+                <!-- QUICK SAMPLES -->
+                <div style="display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap;">
+                    <span style="font-size: 10px; color: var(--text-muted); align-self: center;">Fill Sample:</span>
+                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('HOSPITAL')">Hospital</button>
+                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('FIRE')">Fire Service</button>
+                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('POLICE')">Police</button>
+                </div>
+                <button class="btn btn-blue" style="width: 100%;" onclick="submitOrgLogin()">Login to Dashboard</button>
+                <div id="org-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+            </div>
+
+            <!-- ORG REGISTRATION -->
+            <div id="org-box-reg" class="card" style="max-width: 620px; margin: 16px auto; display: none;">
+                <div class="card-title"><span>📝</span><div>Register New Emergency Organization</div></div>
+                <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-amber); padding: 8px 12px; border-radius: 6px; font-size: 11px; color: #fbbf24; margin-bottom: 12px;">
+                    ⚠️ <strong>Approval Required:</strong> Newly registered organizations remain in <strong>PENDING</strong> status until approved by authorities.
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                        <label class="form-label">Organization Name *</label>
+                        <input type="text" id="reg-name" class="form-control" placeholder="e.g. Yatharth Hospital" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Organization Type *</label>
+                        <select id="reg-type" class="form-control">
+                            <option value="HOSPITAL">Hospital / Ambulance Provider</option>
+                            <option value="FIRE_SERVICE">Fire Station / Service</option>
+                            <option value="POLICE">Police Department</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Official Email *</label>
+                        <input type="email" id="reg-email" class="form-control" placeholder="contact@hospital.org" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Official Phone *</label>
+                        <input type="text" id="reg-phone" class="form-control" placeholder="+91 120 400 0000" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Physical Address *</label>
+                        <input type="text" id="reg-address" class="form-control" placeholder="Sector Omega 1" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Govt Registration Number *</label>
+                        <input type="text" id="reg-lic" class="form-control" placeholder="UP-REG-2024-XXXX" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Officer In-Charge *</label>
+                        <input type="text" id="reg-officer" class="form-control" placeholder="Chief Medical Officer" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password *</label>
+                        <input type="password" id="reg-pwd" class="form-control" placeholder="Set secure password" />
+                    </div>
+                </div>
+                <button class="btn btn-primary-red" style="width: 100%; margin-top: 6px;" onclick="submitOrgRegistration()">Submit Registration for Approval</button>
+                <div id="org-reg-feedback" style="margin-top: 8px; font-size: 11px;"></div>
+            </div>
+        </div>
+
+        <!-- ORG LOGGED-IN DASHBOARD (COMPACT) -->
+        <div id="org-box-dashboard" style="display: none;">
+            <div class="card" style="margin-bottom: 14px; padding: 12px 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <h2 id="org-view-name" style="font-size: 17px; font-weight: 700;">Sharda Hospital</h2>
+                            <span class="badge badge-approved" id="org-view-badge">APPROVED</span>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;" id="org-view-sub">
+                            Knowledge Park III • Contact: Dr. Arvind Sharma
+                        </div>
+                    </div>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="logoutOrg()">Logout</button>
+                </div>
+            </div>
+
+            <!-- COMPACT KPI STATS -->
+            <div class="kpi-row">
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" id="org-kpi-total">0</div>
+                    <div class="kpi-tile-lbl">Total Fleet</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #34d399;" id="org-kpi-avail">0</div>
+                    <div class="kpi-tile-lbl">Available</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #60a5fa;" id="org-kpi-busy">0</div>
+                    <div class="kpi-tile-lbl">Busy / On Call</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #94a3b8;" id="org-kpi-off">0</div>
+                    <div class="kpi-tile-lbl">Offline</div>
+                </div>
+            </div>
+
+            <!-- HOSPITAL BED CAPACITY INDICATOR (IF HOSPITAL) -->
+            <div id="org-hospital-beds-row" class="card" style="margin-bottom: 14px; display: none; padding: 10px 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                        <span>🏥 <strong>Emergency Bed Capacity:</strong></span>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 11px; color: var(--text-secondary);">Emergency:</label>
+                            <input type="number" id="input-hosp-bed-count" class="form-control" style="width: 70px; padding: 3px 6px; font-size: 12px;" min="0" />
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <label style="font-size: 11px; color: var(--text-secondary);">ICU:</label>
+                            <input type="number" id="input-hosp-icu-count" class="form-control" style="width: 70px; padding: 3px 6px; font-size: 12px;" min="0" />
+                        </div>
+                        <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="saveHospitalCapacity()">💾 Update Beds</button>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted);" id="hosp-trauma-status">Trauma Center Active</div>
+                </div>
+            </div>
+
+            <!-- FLEET HEADER & ADD VEHICLE -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="font-size: 14px; font-weight: 700;">Assigned Fleet</h3>
+                <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-outline" style="padding: 5px 10px; font-size: 11px;" onclick="resetOrgFleetAvailable()">🔄 Set All to Available</button>
+                    <button class="btn btn-green" style="padding: 5px 10px; font-size: 11px;" onclick="openAddVehicleModal()">+ Add New Vehicle</button>
+                </div>
+            </div>
+
+            <!-- FLEET TABLE -->
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 18px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Vehicle ID</th>
+                            <th>Type</th>
+                            <th>Plate</th>
+                            <th>Driver & Contact</th>
+                            <th>Status</th>
+                            <th>Speed</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="org-fleet-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- ACTIVE DISPATCHES TABLE -->
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 8px;">Active Emergency Dispatches</h3>
+            <div class="card" style="padding: 0; overflow-x: auto;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Service</th>
+                            <th>Location</th>
+                            <th>Assigned Unit</th>
+                            <th>ETA</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="org-dispatches-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- ADD VEHICLE MODAL (UNIQUE ID AUTO-ALLOCATION) -->
+    <div id="modal-add-vehicle" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeAddVehicleModal()">✕</button>
+            <div class="card-title"><span>➕</span><div>Add Emergency Vehicle</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Sequential unique ID (e.g. AMB-0004, FIRE-0003, POL-0002) will be auto-assigned by the backend.
+            </p>
+            <div class="form-group">
+                <label class="form-label">Driver Name *</label>
+                <input type="text" id="add-v-driver" class="form-control" placeholder="Driver Name" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Driver Phone *</label>
+                <input type="text" id="add-v-phone" class="form-control" placeholder="+91 98765 00000" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">License Plate Number</label>
+                <input type="text" id="add-v-plate" class="form-control" placeholder="UP 16 AB 0000" />
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeAddVehicleModal()">Cancel</button>
+                <button class="btn btn-green" style="flex: 1.5;" onclick="submitAddVehicle()">Assign ID & Register</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 3. ADMIN PORTAL (VERIFICATION & GOVERNANCE)                          -->
+    <!-- ==================================================================== -->
+    <main id="view-admin-portal" class="view-container">
+        
+        <!-- ADMIN LOGIN BOX (IF NOT AUTHENTICATED) -->
+        <div id="admin-login-box" class="card" style="max-width: 420px; margin: 30px auto; display: none;">
+            <div class="card-title"><span>🛡️</span><div>Administrative Authority Login</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Authorized personnel only. Access governance and hazard review.
+            </p>
+            <div class="form-group">
+                <label class="form-label">Admin Email</label>
+                <input type="email" id="admin-login-email" class="form-control" value="admin@gnoida.gov.in" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="admin-login-pwd" class="form-control" value="adminpassword123" />
+            </div>
+            <button class="btn btn-amber" style="width: 100%; font-weight: 700; margin-top: 6px;" onclick="submitAdminLogin()">Login as Administrator</button>
+            <div id="admin-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+        </div>
+
+        <!-- ADMIN DASHBOARD (WHEN AUTHENTICATED) -->
+        <div id="admin-dashboard-view" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <h2 style="font-size: 18px; font-weight: 700;">🛡️ Administrative Governance</h2>
+                    <p style="font-size: 12px; color: var(--text-secondary);">
+                        Verify pending emergency organizations and monitor AI travel-time prediction accuracy.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="adminResetAllFleet()">🔄 Reset All Fleet Units</button>
+                    <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="loadAdminData()">🔄 Refresh</button>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="logoutAdmin()">Logout</button>
+                </div>
+            </div>
+
+            <!-- COMPACT ADMIN KPI STATS -->
+            <div class="kpi-row">
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #fbbf24;" id="admin-kpi-pending">0</div>
+                    <div class="kpi-tile-lbl">Pending Approvals</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #34d399;" id="admin-kpi-approved">0</div>
+                    <div class="kpi-tile-lbl">Active Organizations</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #38bdf8;" id="admin-kpi-ml">95.6%</div>
+                    <div class="kpi-tile-lbl">ML Model R² Score</div>
+                </div>
+            </div>
+
+            <!-- 1. PENDING ORGANIZATIONS -->
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">Pending Organization Applications</h3>
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 16px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Organization</th>
+                            <th>Type</th>
+                            <th>Reg #</th>
+                            <th>Officer</th>
+                            <th>Contact</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-pending-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- 2. APPROVED ORGANIZATIONS -->
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">Approved Active Organizations</h3>
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 16px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Organization</th>
+                            <th>Type</th>
+                            <th>Reg #</th>
+                            <th>Fleet Units</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-approved-table-body"></tbody>
+                </table>
+            </div>
+
+            <!-- 3. AI/ML TRAVEL-TIME PREDICTION MODEL & PERFORMANCE METRICS -->
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">AI Travel-Time Prediction Engine & Validation</h3>
+            <div class="card" style="padding: 14px 18px; margin-bottom: 16px; background: rgba(15, 23, 42, 0.7);">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="admin-ml-metrics-container">
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Model Algorithm</div>
+                        <strong style="color: white;" id="ml-metric-name">Random Forest Regressor</strong>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Mean Absolute Error (MAE)</div>
+                        <strong style="color: #34d399;" id="ml-metric-mae">14.30 sec</strong>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Root Mean Square Error (RMSE)</div>
+                        <strong style="color: #60a5fa;" id="ml-metric-rmse">25.71 sec</strong>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: var(--text-muted);">Variance Explained (R²)</div>
+                        <strong style="color: #fbbf24;" id="ml-metric-r2">0.9561</strong>
+                    </div>
+                </div>
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 8px;" id="ml-metric-note">
+                    Trained on 25,000 synthetic rush-hour simulation samples. Speed limit, corridor distance, and traffic congestion features evaluated. Zero hazard or waterlogging dependencies.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ADMIN REJECTION MODAL -->
+    <div id="modal-admin-reject" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeAdminRejectModal()">✕</button>
+            <div style="text-align: center; margin-bottom: 12px;">
+                <div style="font-size: 32px; margin-bottom: 4px;">⚠️</div>
+                <h3 style="color: #f87171; font-size: 16px;">Reject Organization Application</h3>
+                <p style="font-size: 12px; color: var(--text-secondary);">Please provide an official justification for rejecting this application.</p>
+            </div>
+            <input type="hidden" id="reject-org-id" value="">
+            <div class="form-group">
+                <label class="form-label">Rejection Reason</label>
+                <textarea id="reject-org-reason" class="form-control" rows="3" placeholder="Documentation does not meet official emergency verification criteria."></textarea>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 14px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeAdminRejectModal()">Cancel</button>
+                <button class="btn btn-primary-red" style="flex: 1.5;" onclick="confirmAdminRejectOrg()">Submit Rejection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- App Master JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
