@@ -207,8 +207,8 @@ function initCitizenLocationPickerMap() {
 
     if (!citizenPickerMap) {
         citizenPickerMap = L.map('map-citizen-picker').setView(selectedCoords, 13);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri &mdash; OpenStreetMap contributors',
             maxZoom: 19
         }).addTo(citizenPickerMap);
 
@@ -592,8 +592,8 @@ function initCitizenTrackingMap() {
 
     if (!citizenTrackingMap) {
         citizenTrackingMap = L.map('map-citizen-tracking').setView(defaultCenter, 14);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '&copy; Esri &mdash; OpenStreetMap contributors',
             maxZoom: 19
         }).addTo(citizenTrackingMap);
     }

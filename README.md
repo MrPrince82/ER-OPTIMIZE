@@ -53,7 +53,7 @@ An intelligent, AI-powered emergency vehicle routing and fleet dispatch platform
 * **Backend**: Django 5.x, Django REST Framework, SQLite
 * **Core Engine**: OSMnx, NetworkX, GeoPandas, NumPy, Pandas
 * **Machine Learning**: Scikit-learn (Random Forest Regressor)
-* **Frontend**: Vanilla JavaScript (ES6+), Leaflet.js, CartoDB Voyager raster tiles, Modern CSS
+* **Frontend**: Vanilla JavaScript (ES6+), Leaflet.js, Esri World Street Map raster tiles, Modern CSS
 
 ---
 
