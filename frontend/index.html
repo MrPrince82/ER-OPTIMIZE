@@ -4,10 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ER-OPTIMIZE | Emergency Vehicle Route Optimization</title>
+    <!-- Global Self-Contained Theme Initializer & Controller -->
+    <script>
+        (function() {
+            window.applyGlobalTheme = function(theme, notify) {
+                if (theme !== 'light' && theme !== 'dark') theme = 'dark';
+                try {
+                    document.documentElement.setAttribute('data-theme', theme);
+                    if (document.body) {
+                        document.body.setAttribute('data-theme', theme);
+                    }
+                } catch (e) {}
+
+                // Update active state on buttons
+                var btnDark = document.getElementById('btn-theme-dark');
+                var btnLight = document.getElementById('btn-theme-light');
+                if (btnDark && btnLight) {
+                    if (theme === 'light') {
+                        btnLight.classList.add('active');
+                        btnDark.classList.remove('active');
+                    } else {
+                        btnDark.classList.add('active');
+                        btnLight.classList.remove('active');
+                    }
+                }
+
+                if (notify && typeof showToast === 'function') {
+                    showToast('Theme switched to ' + (theme === 'light' ? '☀️ Light' : '🌙 Dark') + ' Mode', 'info', 2000);
+                }
+            };
+
+            window.setTheme = function(theme) {
+                try {
+                    localStorage.setItem('er_theme', theme);
+                } catch (e) {}
+                window.applyGlobalTheme(theme, true);
+            };
+
+            window.toggleTheme = function() {
+                var current = document.documentElement.getAttribute('data-theme') || 'dark';
+                window.setTheme(current === 'dark' ? 'light' : 'dark');
+            };
+
+            // Immediate early execution before paint
+            var initialTheme = 'dark';
+            try {
+                initialTheme = localStorage.getItem('er_theme') || 'dark';
+            } catch (e) {}
+            document.documentElement.setAttribute('data-theme', initialTheme);
+
+            // Sync button active classes once DOM is ready
+            document.addEventListener('DOMContentLoaded', function() {
+                window.applyGlobalTheme(initialTheme, false);
+            });
+        })();
+    </script>
     <!-- Leaflet GIS CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- App Stylesheet -->
-    <link rel="stylesheet" href="/static/css/style.css" />
+    <!-- App Stylesheet (with cache-busting) -->
+    <link rel="stylesheet" href="/static/css/style.css?v=20261219_v11" />
 </head>
 <body>
 
@@ -40,11 +95,26 @@
             <!-- Populated dynamically via JS: Citizen vs Org vs Admin -->
         </nav>
 
-        <!-- PORTAL SELECTOR -->
-        <div class="portal-switcher">
-            <button id="btn-portal-citizen" class="portal-btn active" onclick="switchPortal('CITIZEN')">👤 Citizen</button>
-            <button id="btn-portal-org" class="portal-btn" onclick="switchPortal('ORGANIZATION')">🏢 Organization</button>
-            <button id="btn-portal-admin" class="portal-btn portal-admin" onclick="switchPortal('ADMIN')">🛡️ Admin</button>
+        <!-- RIGHT-ALIGNED ACTIONS: PORTAL SWITCHER & THEME SWITCHER -->
+        <div class="navbar-actions">
+            <!-- PORTAL SELECTOR -->
+            <div class="portal-switcher">
+                <button id="btn-portal-citizen" class="portal-btn active" type="button" onclick="switchPortal('CITIZEN')">👤 Citizen</button>
+                <button id="btn-portal-org" class="portal-btn" type="button" onclick="switchPortal('ORGANIZATION')">🏢 Organization</button>
+                <button id="btn-portal-admin" class="portal-btn portal-admin" type="button" onclick="switchPortal('ADMIN')">🛡️ Admin</button>
+                <button id="btn-portal-operator" class="portal-btn" type="button" style="background: rgba(234, 179, 8, 0.15); border-color: rgba(234, 179, 8, 0.4); color: #fbbf24;" onclick="switchPortal('OPERATOR')">🚨 Operator</button>
+                <button id="btn-portal-driver" class="portal-btn" type="button" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.4); color: #a78bfa;" onclick="switchPortal('DRIVER')">🚒 Driver</button>
+            </div>
+
+            <!-- GLOBAL THEME SWITCHER -->
+            <div class="theme-switcher" role="group" aria-label="Theme Selection">
+                <button id="btn-theme-dark" class="theme-btn active" type="button" onclick="setTheme('dark')" title="Switch to Dark Mode">
+                    <span>🌙</span> <span>Dark Mode</span>
+                </button>
+                <button id="btn-theme-light" class="theme-btn" type="button" onclick="setTheme('light')" title="Switch to Light Mode">
+                    <span>☀️</span> <span>Light Mode</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -64,8 +134,8 @@
             </p>
         </div>
 
-        <!-- EXACTLY 2 COMPACT CITIZEN ACTION CARDS -->
-        <div class="citizen-dashboard-grid">
+        <!-- 3 COMPACT CITIZEN ACTION CARDS -->
+        <div class="citizen-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));">
             <!-- CARD 1: RAISE EMERGENCY -->
             <div class="citizen-action-card citizen-card-emergency" onclick="switchCitizenView('view-citizen-emergency')">
                 <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -91,6 +161,20 @@
                         </div>
                     </div>
                     <span style="font-size: 18px; color: #34d399; font-weight: 800;">→</span>
+                </div>
+            </div>
+
+            <!-- CARD 3: MY EMERGENCY REQUESTS -->
+            <div class="citizen-action-card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(17, 26, 51, 0.95)); border-color: rgba(99, 102, 241, 0.35);" onclick="switchCitizenView('view-citizen-requests')">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 30px;">📋</span>
+                        <div>
+                            <h2 style="font-size: 17px; color: #a78bfa; font-weight: 700; margin-bottom: 2px;">My Emergency Requests</h2>
+                            <p style="font-size: 12px; color: var(--text-secondary);">View history, status, and track previous requests</p>
+                        </div>
+                    </div>
+                    <span style="font-size: 18px; color: #a78bfa; font-weight: 800;">→</span>
                 </div>
             </div>
         </div>
@@ -122,34 +206,55 @@
             <div class="card">
                 <!-- 1. EMERGENCY TYPE -->
                 <div class="form-group">
-                    <label class="form-label">1. Emergency Service Required *</label>
-                    <div class="emergency-type-cards">
+                    <label class="form-label">1. Emergency Type *</label>
+                    <div class="emergency-type-cards emergency-type-cards--5">
                         <div class="type-select-card active" id="type-btn-medical" onclick="selectCitizenIncidentType('MEDICAL')">
                             <div style="font-size: 22px;">🚑</div>
-                            <strong style="font-size: 12px; color: white;">Medical</strong>
+                            <strong style="font-size: 11px; color: white;">Medical</strong>
                             <div style="font-size: 10px; color: var(--text-muted);">Ambulance</div>
+                        </div>
+                        <div class="type-select-card" id="type-btn-accident" onclick="selectCitizenIncidentType('ACCIDENT')">
+                            <div style="font-size: 22px;">💥</div>
+                            <strong style="font-size: 11px; color: white;">Accident</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">Multi-unit</div>
                         </div>
                         <div class="type-select-card" id="type-btn-fire" onclick="selectCitizenIncidentType('FIRE')">
                             <div style="font-size: 22px;">🚒</div>
-                            <strong style="font-size: 12px; color: white;">Fire</strong>
+                            <strong style="font-size: 11px; color: white;">Fire</strong>
                             <div style="font-size: 10px; color: var(--text-muted);">Fire Engine</div>
                         </div>
-                        <div class="type-select-card" id="type-btn-police" onclick="selectCitizenIncidentType('POLICE')">
+                        <div class="type-select-card" id="type-btn-crime" onclick="selectCitizenIncidentType('CRIME')">
                             <div style="font-size: 22px;">🚓</div>
-                            <strong style="font-size: 12px; color: white;">Police</strong>
-                            <div style="font-size: 10px; color: var(--text-muted);">Patrol Unit</div>
+                            <strong style="font-size: 11px; color: white;">Crime</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">Police</div>
+                        </div>
+                        <div class="type-select-card" id="type-btn-other" onclick="selectCitizenIncidentType('OTHER')">
+                            <div style="font-size: 22px;">🆘</div>
+                            <strong style="font-size: 11px; color: white;">Other</strong>
+                            <div style="font-size: 10px; color: var(--text-muted);">General</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 2. PRIORITY -->
-                <div class="form-group">
-                    <label class="form-label">Priority Level</label>
-                    <select id="citizen-input-priority" class="form-control">
-                        <option value="CRITICAL">Critical / Life Threatening</option>
-                        <option value="HIGH" selected>High Priority</option>
-                        <option value="NORMAL">Normal Priority</option>
-                    </select>
+                <!-- 2. PATIENT CONDITION & PEOPLE AFFECTED -->
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Patient / Victim Condition</label>
+                        <select id="citizen-input-condition" class="form-control">
+                            <option value="">— Not specified —</option>
+                            <option value="UNCONSCIOUS">Unconscious / Not breathing</option>
+                            <option value="SERIOUS_INJURY">Serious / Trauma Injury</option>
+                            <option value="MINOR_INJURY">Minor Injury</option>
+                            <option value="CONSCIOUS_STABLE">Conscious / Stable</option>
+                            <option value="OTHER">Other / Unsure</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="citizen-input-people">Number of Injured People</label>
+                        <input type="number" id="citizen-input-people" class="form-control" value="1" min="0" max="999" step="1"
+                               oninput="handleInjuredPeopleChange()" onchange="handleInjuredPeopleChange()" />
+                        <div id="err-citizen-input-people" class="in-phone-error"></div>
+                    </div>
                 </div>
 
                 <!-- 3. LOCATION SELECTION -->
@@ -165,11 +270,11 @@
                     <div id="gps-feedback-msg" style="font-size: 11px; margin-bottom: 8px; display: none;"></div>
 
                     <label class="form-label" style="font-size: 11px;">Or enter location manually:</label>
-                    <input type="text" id="citizen-input-location" class="form-control" value="Sector 37, Greater Noida" oninput="stopCitizenLiveGps('Manual text entry')" />
+                    <input type="text" id="citizen-input-location" class="form-control" placeholder="Enter emergency location or select on map / GPS" oninput="markCitizenLocationEntered(); stopCitizenLiveGps('Manual text entry');" />
                     
-                    <!-- QUICK PRESET TAGS -->
+                    <!-- QUICK AREA SHORTCUTS -->
                     <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px;">
-                        <span style="font-size: 10px; color: var(--text-muted); align-self: center;">Presets:</span>
+                        <span style="font-size: 10px; color: var(--text-muted); align-self: center;">Greater Noida Areas:</span>
                         <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4740, 77.5030, 'Pari Chowk, Greater Noida')">Pari Chowk</button>
                         <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4680, 77.4990, 'Knowledge Park II, Greater Noida')">Knowledge Park II</button>
                         <button type="button" class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="setCitizenPreset(28.4615, 77.4945, 'Sector 37, Greater Noida')">Sector 37</button>
@@ -179,16 +284,58 @@
 
                 <!-- 4. CONTACT & DETAILS -->
                 <div class="form-group">
-                    <label class="form-label">Contact Phone *</label>
-                    <input type="text" id="citizen-input-phone" class="form-control" value="+91 98765 43210" />
+                    <label class="form-label">Contact Mobile Number (India +91) *</label>
+                    <div class="in-phone-group" id="wrap-citizen-input-phone">
+                        <span class="in-phone-prefix" aria-hidden="true">🇮🇳 +91</span>
+                        <input type="tel" id="citizen-input-phone" class="form-control in-phone-input"
+                               inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"
+                               placeholder="Enter 10-digit mobile number" />
+                    </div>
+                    <div id="err-citizen-input-phone" class="in-phone-error"></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Additional Details (Optional)</label>
                     <input type="text" id="citizen-input-desc" class="form-control" placeholder="Landmarks, condition, visible smoke..." />
                 </div>
+                <div class="form-group">
+                    <label class="form-label">Supporting Evidence / Notes (Optional)</label>
+                    <textarea id="citizen-input-evidence" class="form-control" rows="2" placeholder="Details of situation, hazards, or scene landmarks..."></textarea>
+                </div>
+
+                <!-- 5. UPLOAD PHOTOS / VIDEOS (OPTIONAL / CONDITIONAL REQUIRED) -->
+                <div class="form-group">
+                    <label class="form-label" id="evidence-upload-label">Upload Photos / Videos (Optional)</label>
+                    <div id="evidence-mandatory-notice" class="evidence-mandatory-notice">
+                        For emergencies involving more than 2 injured people, uploading at least one photo or video is mandatory.
+                    </div>
+                    <div id="evidence-dropzone" class="evidence-dropzone" onclick="triggerEvidenceFilePicker()"
+                         ondragover="handleEvidenceDragOver(event)" ondragleave="handleEvidenceDragLeave(event)" ondrop="handleEvidenceDrop(event)">
+                        <div style="font-size: 20px; margin-bottom: 4px;">📷 🎥</div>
+                        <div style="font-size: 11px; font-weight: 600; color: var(--text-primary);">
+                            Drag & drop photos or videos here, or <span style="color: #60a5fa; text-decoration: underline;">Browse Files</span>
+                        </div>
+                        <div style="font-size: 10px; color: var(--text-muted); margin-top: 3px;">
+                            JPG, JPEG, PNG, WEBP (max 10 MB) • MP4, MOV, WEBM (max 50 MB)
+                        </div>
+                    </div>
+                    <input type="file" id="citizen-input-evidence-files" multiple
+                           accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"
+                           style="display: none;" onchange="handleEvidenceFileInput(this.files)" />
+                    <div id="evidence-upload-error" style="display: none; color: #f87171; font-size: 11px; margin-top: 6px; padding: 6px 8px; border-radius: 5px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4);"></div>
+                    <div id="evidence-preview-grid" class="evidence-preview-grid"></div>
+                    <div id="evidence-upload-progress-wrap" class="evidence-upload-progress-wrap">
+                        <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-secondary);">
+                            <span id="evidence-upload-progress-text">Uploading evidence...</span>
+                            <span id="evidence-upload-progress-pct">0%</span>
+                        </div>
+                        <div class="evidence-upload-progress-track">
+                            <div id="evidence-upload-progress-bar" class="evidence-upload-progress-bar"></div>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- SUBMIT BUTTON -->
-                <button class="btn btn-primary-red" style="width: 100%; padding: 11px; font-size: 13px; margin-top: 6px;" onclick="openEmergencyConfirmationModal()">
+                <button id="btn-citizen-submit-emergency" class="btn btn-primary-red" style="width: 100%; padding: 11px; font-size: 13px; margin-top: 6px;" onclick="openEmergencyConfirmationModal()">
                     🚨 Review & Confirm Emergency &gt;
                 </button>
             </div>
@@ -198,7 +345,7 @@
                 <div id="map-citizen-picker" class="map-frame" style="height: 440px;"></div>
                 <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px; display: flex; justify-content: space-between;">
                     <span>Tap on map or drag marker to set exact location</span>
-                    <span id="picker-coords-text" style="color: #60a5fa;">[28.4615, 77.4945]</span>
+                    <span id="picker-coords-text" style="color: #60a5fa;">Select on map or use GPS</span>
                 </div>
             </div>
         </div>
@@ -216,14 +363,17 @@
 
             <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; margin-bottom: 16px; font-size: 12px; line-height: 1.8;">
                 <div><strong>Service Type:</strong> <span id="confirm-type" style="color: #f87171; font-weight: 700;">Medical</span></div>
-                <div><strong>Location:</strong> <span id="confirm-location" style="color: white;">Sector 37, Greater Noida</span></div>
-                <div><strong>Location Source:</strong> <span id="confirm-loctype" style="color: #60a5fa;">Current Location</span></div>
-                <div><strong>Contact:</strong> <span id="confirm-phone" style="color: #cbd5e1;">+91 98765 43210</span></div>
+                <div><strong>Patient Condition:</strong> <span id="confirm-condition" style="color: #fbbf24;">—</span></div>
+                <div><strong>Injured People:</strong> <span id="confirm-people" style="color: white;">1</span></div>
+                <div><strong>Location:</strong> <span id="confirm-location" style="color: white;">—</span></div>
+                <div><strong>Location Source:</strong> <span id="confirm-loctype" style="color: #60a5fa;">—</span></div>
+                <div><strong>Contact:</strong> <span id="confirm-phone" style="color: #cbd5e1;">—</span></div>
+                <div><strong>Media Evidence:</strong> <span id="confirm-evidence-count" style="color: #34d399;">None</span></div>
             </div>
 
             <div style="display: flex; gap: 8px;">
                 <button class="btn btn-outline" style="flex: 1;" onclick="closeEmergencyConfirmModal()">Cancel</button>
-                <button class="btn btn-primary-red" style="flex: 1.5;" onclick="executeCitizenDispatch()">🚨 Confirm & Dispatch Now</button>
+                <button id="btn-confirm-dispatch-now" class="btn btn-primary-red" style="flex: 1.5;" onclick="executeCitizenDispatch()">🚨 Confirm & Dispatch Now</button>
             </div>
         </div>
     </div>
@@ -261,11 +411,11 @@
                         <span style="font-size: 26px;" id="track-unit-icon">🚑</span>
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px;">
-                                <strong id="track-unit-id" style="color: #38bdf8; font-size: 16px;">Ambulance AMB-0002</strong>
-                                <span class="badge badge-green" id="track-status-pill">ON THE WAY</span>
+                                <strong id="track-unit-id" style="color: #38bdf8; font-size: 16px;">—</strong>
+                                <span class="badge badge-blue" id="track-status-pill">LOADING</span>
                             </div>
                             <div style="font-size: 11px; color: var(--text-secondary);" id="track-route-note">
-                                Live Citizen GPS active. Vehicle route telemetry is simulation-calibrated along road graph nodes.
+                                Loading live telemetry from database...
                             </div>
                         </div>
                     </div>
@@ -274,11 +424,11 @@
                     <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
                         <div>
                             <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">ETA</div>
-                            <div style="font-size: 18px; font-weight: 800; color: #fbbf24;" id="track-eta-val">8 min</div>
+                            <div style="font-size: 18px; font-weight: 800; color: #fbbf24;" id="track-eta-val">—</div>
                         </div>
                         <div>
                             <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Distance</div>
-                            <div style="font-size: 18px; font-weight: 800; color: white;" id="track-dist-val">3.2 km</div>
+                            <div style="font-size: 18px; font-weight: 800; color: white;" id="track-dist-val">—</div>
                         </div>
                         <button id="btn-recalculate-route" class="btn btn-outline" style="padding: 6px 12px; font-size: 11px;" onclick="requestDynamicRouteRecalculation()">
                             🔄 Recalculate Route
@@ -292,7 +442,52 @@
                 <div id="map-citizen-tracking" class="map-frame" style="height: 440px;"></div>
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-secondary); margin-top: 8px;">
                     <div>Dispatched Unit ───────────────→ Emergency Location</div>
-                    <div>Destination: <strong id="track-dest-address" style="color: white;">Sector 37, Greater Noida</strong></div>
+                    <div>Destination: <strong id="track-dest-address" style="color: white;">—</strong></div>
+                </div>
+            </div>
+
+            <!-- DUAL-LEG ROUTE & SEVERITY TRIAGE SUMMARY -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-bottom: 12px;">
+                <!-- SEVERITY ASSESSMENT PANEL -->
+                <div class="card" style="padding: 12px 16px; margin: 0; background: rgba(15, 23, 42, 0.7);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div class="card-title" style="margin: 0; font-size: 13px;"><span>⚡</span><div>Severity & Priority Assessment</div></div>
+                        <span id="track-priority-badge" class="badge badge-red">HIGH</span>
+                    </div>
+                    <div style="font-size: 12px; margin-bottom: 6px;">
+                        <strong>Urgency Score:</strong> <span id="track-severity-score" style="color: #fbbf24; font-weight: 700;">— / 10.0</span>
+                    </div>
+                    <div id="track-severity-factors" style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">
+                        Transparent rule-based triage assessment.
+                    </div>
+                </div>
+
+                <!-- DESTINATION HOSPITAL PANEL (LEG 2) -->
+                <div class="card" style="padding: 12px 16px; margin: 0; background: rgba(15, 23, 42, 0.7);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div class="card-title" style="margin: 0; font-size: 13px;"><span>🏥</span><div>Destination Hospital (Leg 2)</div></div>
+                        <span class="badge badge-blue" id="track-hosp-badge">ASSIGNED</span>
+                    </div>
+                    <div style="font-size: 12px;">
+                        <strong id="track-hosp-name" style="color: white;">—</strong>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;" id="track-hosp-details">
+                        Transit ETA: <span id="track-hosp-eta" style="color: #60a5fa; font-weight: 700;">—</span> • Distance: <span id="track-hosp-dist" style="color: white;">—</span>
+                    </div>
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">
+                        Leg 2 Route (Scene → Hospital) visualized on map when ambulance arrives.
+                    </div>
+                </div>
+            </div>
+
+            <!-- STATUS HISTORY AUDIT TIMELINE -->
+            <div class="card" style="padding: 12px 16px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="card-title" style="margin: 0; font-size: 13px;"><span>⏱️</span><div>Chronological Status Audit Trail</div></div>
+                    <span style="font-size: 10px; color: var(--text-muted);">Timestamped Lifecycle</span>
+                </div>
+                <div id="track-status-history-box" style="display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto;">
+                    <div style="color: var(--text-muted); font-size: 11px;">Loading status history audit trail...</div>
                 </div>
             </div>
 
@@ -306,6 +501,55 @@
                     <div style="color: var(--text-muted); font-size: 11px;">Loading dispatch notifications...</div>
                 </div>
             </div>
+        </div>
+    </main>
+
+    <!-- SCREEN 1.5: MY EMERGENCY REQUESTS (DEDICATED CITIZEN PAGE) -->
+    <main id="view-citizen-requests" class="view-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+            <div>
+                <h2 style="font-size: 18px; font-weight: 700;">📋 My Emergency Requests</h2>
+                <p style="font-size: 12px; color: var(--text-secondary);">
+                    Chronological record of all emergency calls submitted from your citizen account.
+                </p>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="loadCitizenMyRequests()">🔄 Refresh</button>
+                <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="switchCitizenView('view-citizen-home')">← Home</button>
+            </div>
+        </div>
+
+        <!-- AUTH LOGIN NOTICE IF GUEST -->
+        <div id="my-requests-guest-box" class="card" style="padding: 20px; text-align: center; display: none;">
+            <div style="font-size: 32px; margin-bottom: 6px;">🔐</div>
+            <h3 style="font-size: 15px; margin-bottom: 4px;">Citizen Login Recommended</h3>
+            <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px;">
+                Log in to link and safeguard your private emergency records across sessions.
+            </p>
+            <button class="btn btn-blue" style="font-size: 12px;" onclick="openCitizenAuthModal('LOGIN')">Login to Account</button>
+        </div>
+
+        <!-- TABLE OF REQUESTS -->
+        <div class="card" style="padding: 0; overflow-x: auto;">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Category</th>
+                        <th>Priority</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Assigned Unit</th>
+                        <th>Hospital Destination</th>
+                        <th>Distance / ETA</th>
+                        <th>Submitted At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="my-requests-tbody">
+                    <tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading your emergency requests...</td></tr>
+                </tbody>
+            </table>
         </div>
     </main>
 
@@ -326,15 +570,24 @@
             <div id="citizen-profile-info">
                 <div class="form-group">
                     <label class="form-label">Full Name</label>
-                    <input type="text" id="citizen-prof-name" class="form-control" value="Citizen Guest" readonly />
+                    <input type="text" id="citizen-prof-name" class="form-control" placeholder="Guest Mode (Not Signed In)" readonly />
                 </div>
                 <div class="form-group">
                     <label class="form-label">Registered Email</label>
-                    <input type="text" id="citizen-prof-email" class="form-control" value="guest@gnoida.citizen.in" readonly />
+                    <input type="text" id="citizen-prof-email" class="form-control" placeholder="Sign in to view account email" readonly />
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Phone Number</label>
-                    <input type="text" id="citizen-prof-phone" class="form-control" value="+91 98765 43210" readonly />
+                    <label class="form-label">Mobile Number (India +91)</label>
+                    <div class="in-phone-group" id="wrap-citizen-prof-phone">
+                        <span class="in-phone-prefix" aria-hidden="true">🇮🇳 +91</span>
+                        <input type="tel" id="citizen-prof-phone" class="form-control in-phone-input"
+                               inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"
+                               placeholder="9876543210" readonly />
+                    </div>
+                    <div id="err-citizen-prof-phone" class="in-phone-error"></div>
+                </div>
+                <div id="citizen-profile-save-wrap" style="display: none; margin-top: 8px;">
+                    <button id="btn-cit-prof-save" type="button" class="btn btn-blue" style="width: 100%;" onclick="submitCitizenProfileUpdate()">💾 Update Profile</button>
                 </div>
                 <div style="font-size: 11px; color: var(--text-muted); margin-top: 12px;">
                     National Emergency Network Active • Ready for 24x7 Assistance
@@ -396,14 +649,20 @@
                     <input type="email" id="cit-reg-email" class="form-control" placeholder="e.g. aarav@example.com" />
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Phone Number *</label>
-                    <input type="text" id="cit-reg-phone" class="form-control" placeholder="+91 98765 00000" />
+                    <label class="form-label">Mobile Number (India +91) *</label>
+                    <div class="in-phone-group" id="wrap-cit-reg-phone">
+                        <span class="in-phone-prefix" aria-hidden="true">🇮🇳 +91</span>
+                        <input type="tel" id="cit-reg-phone" class="form-control in-phone-input"
+                               inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"
+                               placeholder="9876543210" />
+                    </div>
+                    <div id="err-cit-reg-phone" class="in-phone-error"></div>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Set Password * (min 6 chars)</label>
                     <input type="password" id="cit-reg-pwd" class="form-control" placeholder="Choose secure password" />
                 </div>
-                <button class="btn btn-green" style="width: 100%; margin-top: 6px;" onclick="submitCitizenRegister()">Create Citizen Account</button>
+                <button id="btn-cit-reg-submit" class="btn btn-green" style="width: 100%; margin-top: 6px;" onclick="submitCitizenRegister()">Create Citizen Account</button>
                 <div id="cit-reg-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
             </div>
         </div>
@@ -433,18 +692,11 @@
                 <div class="card-title"><span>🔐</span><div>Organization Login</div></div>
                 <div class="form-group">
                     <label class="form-label">Official Email</label>
-                    <input type="email" id="org-email-input" class="form-control" value="sharda.hospital@gnoida.gov.in" />
+                    <input type="email" id="org-email-input" class="form-control" placeholder="organization@domain.org" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">Password</label>
-                    <input type="password" id="org-pwd-input" class="form-control" value="password123" />
-                </div>
-                <!-- QUICK SAMPLES -->
-                <div style="display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap;">
-                    <span style="font-size: 10px; color: var(--text-muted); align-self: center;">Fill Sample:</span>
-                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('HOSPITAL')">Hospital</button>
-                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('FIRE')">Fire Service</button>
-                    <button class="btn btn-outline" style="padding: 2px 6px; font-size: 10px;" onclick="fillOrgSample('POLICE')">Police</button>
+                    <input type="password" id="org-pwd-input" class="form-control" placeholder="Enter organization password" />
                 </div>
                 <button class="btn btn-blue" style="width: 100%;" onclick="submitOrgLogin()">Login to Dashboard</button>
                 <div id="org-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
@@ -456,7 +708,7 @@
                 <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--accent-amber); padding: 8px 12px; border-radius: 6px; font-size: 11px; color: #fbbf24; margin-bottom: 12px;">
                     ⚠️ <strong>Approval Required:</strong> Newly registered organizations remain in <strong>PENDING</strong> status until approved by authorities.
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-grid-2">
                     <div class="form-group">
                         <label class="form-label">Organization Name *</label>
                         <input type="text" id="reg-name" class="form-control" placeholder="e.g. Yatharth Hospital" />
@@ -474,8 +726,14 @@
                         <input type="email" id="reg-email" class="form-control" placeholder="contact@hospital.org" />
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Official Phone *</label>
-                        <input type="text" id="reg-phone" class="form-control" placeholder="+91 120 400 0000" />
+                        <label class="form-label">Official Mobile Number (India +91) *</label>
+                        <div class="in-phone-group" id="wrap-reg-phone">
+                            <span class="in-phone-prefix" aria-hidden="true">🇮🇳 +91</span>
+                            <input type="tel" id="reg-phone" class="form-control in-phone-input"
+                                   inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"
+                                   placeholder="9876543210" />
+                        </div>
+                        <div id="err-reg-phone" class="in-phone-error"></div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Physical Address *</label>
@@ -494,7 +752,7 @@
                         <input type="password" id="reg-pwd" class="form-control" placeholder="Set secure password" />
                     </div>
                 </div>
-                <button class="btn btn-primary-red" style="width: 100%; margin-top: 6px;" onclick="submitOrgRegistration()">Submit Registration for Approval</button>
+                <button id="btn-org-reg-submit" class="btn btn-primary-red" style="width: 100%; margin-top: 6px;" onclick="submitOrgRegistration()">Submit Registration for Approval</button>
                 <div id="org-reg-feedback" style="margin-top: 8px; font-size: 11px;"></div>
             </div>
         </div>
@@ -505,11 +763,11 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div>
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <h2 id="org-view-name" style="font-size: 17px; font-weight: 700;">Sharda Hospital</h2>
-                            <span class="badge badge-approved" id="org-view-badge">APPROVED</span>
+                            <h2 id="org-view-name" style="font-size: 17px; font-weight: 700;">Loading...</h2>
+                            <span class="badge badge-approved" id="org-view-badge">—</span>
                         </div>
                         <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;" id="org-view-sub">
-                            Knowledge Park III • Contact: Dr. Arvind Sharma
+                            Loading organization details...
                         </div>
                     </div>
                     <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="logoutOrg()">Logout</button>
@@ -519,19 +777,19 @@
             <!-- COMPACT KPI STATS -->
             <div class="kpi-row">
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" id="org-kpi-total">0</div>
+                    <div class="kpi-tile-num" id="org-kpi-total">—</div>
                     <div class="kpi-tile-lbl">Total Fleet</div>
                 </div>
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #34d399;" id="org-kpi-avail">0</div>
+                    <div class="kpi-tile-num" style="color: #34d399;" id="org-kpi-avail">—</div>
                     <div class="kpi-tile-lbl">Available</div>
                 </div>
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #60a5fa;" id="org-kpi-busy">0</div>
+                    <div class="kpi-tile-num" style="color: #60a5fa;" id="org-kpi-busy">—</div>
                     <div class="kpi-tile-lbl">Busy / On Call</div>
                 </div>
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #94a3b8;" id="org-kpi-off">0</div>
+                    <div class="kpi-tile-num" style="color: #94a3b8;" id="org-kpi-off">—</div>
                     <div class="kpi-tile-lbl">Offline</div>
                 </div>
             </div>
@@ -615,16 +873,26 @@
                 <input type="text" id="add-v-driver" class="form-control" placeholder="Driver Name" />
             </div>
             <div class="form-group">
-                <label class="form-label">Driver Phone *</label>
-                <input type="text" id="add-v-phone" class="form-control" placeholder="+91 98765 00000" />
+                <label class="form-label">Driver Mobile Number (India +91) *</label>
+                <div class="in-phone-group" id="wrap-add-v-phone">
+                    <span class="in-phone-prefix" aria-hidden="true">🇮🇳 +91</span>
+                    <input type="tel" id="add-v-phone" class="form-control in-phone-input"
+                           inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}"
+                           placeholder="9876543210" />
+                </div>
+                <div id="err-add-v-phone" class="in-phone-error"></div>
             </div>
             <div class="form-group">
                 <label class="form-label">License Plate Number</label>
                 <input type="text" id="add-v-plate" class="form-control" placeholder="UP 16 AB 0000" />
             </div>
+            <div class="form-group">
+                <label class="form-label">Driver Login PIN * (min 4 chars)</label>
+                <input type="password" id="add-v-pin" class="form-control" minlength="4" maxlength="20" placeholder="Set required driver login PIN" />
+            </div>
             <div style="display: flex; gap: 8px; margin-top: 12px;">
                 <button class="btn btn-outline" style="flex: 1;" onclick="closeAddVehicleModal()">Cancel</button>
-                <button class="btn btn-green" style="flex: 1.5;" onclick="submitAddVehicle()">Assign ID & Register</button>
+                <button id="btn-add-vehicle-submit" class="btn btn-green" style="flex: 1.5;" onclick="submitAddVehicle()">Assign ID & Register</button>
             </div>
         </div>
     </div>
@@ -642,11 +910,11 @@
             </p>
             <div class="form-group">
                 <label class="form-label">Admin Email</label>
-                <input type="email" id="admin-login-email" class="form-control" value="admin@gnoida.gov.in" />
+                <input type="email" id="admin-login-email" class="form-control" placeholder="admin@gnoida.gov.in" />
             </div>
             <div class="form-group">
                 <label class="form-label">Password</label>
-                <input type="password" id="admin-login-pwd" class="form-control" value="adminpassword123" />
+                <input type="password" id="admin-login-pwd" class="form-control" placeholder="Enter administrator password" />
             </div>
             <button class="btn btn-amber" style="width: 100%; font-weight: 700; margin-top: 6px;" onclick="submitAdminLogin()">Login as Administrator</button>
             <div id="admin-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
@@ -671,15 +939,15 @@
             <!-- COMPACT ADMIN KPI STATS -->
             <div class="kpi-row">
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #fbbf24;" id="admin-kpi-pending">0</div>
+                    <div class="kpi-tile-num" style="color: #fbbf24;" id="admin-kpi-pending">—</div>
                     <div class="kpi-tile-lbl">Pending Approvals</div>
                 </div>
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #34d399;" id="admin-kpi-approved">0</div>
+                    <div class="kpi-tile-num" style="color: #34d399;" id="admin-kpi-approved">—</div>
                     <div class="kpi-tile-lbl">Active Organizations</div>
                 </div>
                 <div class="kpi-tile">
-                    <div class="kpi-tile-num" style="color: #38bdf8;" id="admin-kpi-ml">95.6%</div>
+                    <div class="kpi-tile-num" style="color: #38bdf8;" id="admin-kpi-ml">Loading...</div>
                     <div class="kpi-tile-lbl">ML Model R² Score</div>
                 </div>
             </div>
@@ -726,24 +994,102 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" id="admin-ml-metrics-container">
                     <div>
                         <div style="font-size: 11px; color: var(--text-muted);">Model Algorithm</div>
-                        <strong style="color: white;" id="ml-metric-name">Random Forest Regressor</strong>
+                        <strong style="color: white;" id="ml-metric-name">Loading...</strong>
                     </div>
                     <div>
                         <div style="font-size: 11px; color: var(--text-muted);">Mean Absolute Error (MAE)</div>
-                        <strong style="color: #34d399;" id="ml-metric-mae">14.30 sec</strong>
+                        <strong style="color: #34d399;" id="ml-metric-mae">Loading...</strong>
                     </div>
                     <div>
                         <div style="font-size: 11px; color: var(--text-muted);">Root Mean Square Error (RMSE)</div>
-                        <strong style="color: #60a5fa;" id="ml-metric-rmse">25.71 sec</strong>
+                        <strong style="color: #60a5fa;" id="ml-metric-rmse">Loading...</strong>
                     </div>
                     <div>
                         <div style="font-size: 11px; color: var(--text-muted);">Variance Explained (R²)</div>
-                        <strong style="color: #fbbf24;" id="ml-metric-r2">0.9561</strong>
+                        <strong style="color: #fbbf24;" id="ml-metric-r2">Loading...</strong>
                     </div>
                 </div>
                 <div style="font-size: 11px; color: var(--text-secondary); margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 8px;" id="ml-metric-note">
-                    Trained on 25,000 synthetic rush-hour simulation samples. Speed limit, corridor distance, and traffic congestion features evaluated. Zero hazard or waterlogging dependencies.
+                    Loading model evaluation metrics...
                 </div>
+            </div>
+
+            <!-- 4. FLEET & VEHICLE MANAGEMENT -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <h3 style="font-size: 14px; font-weight: 700; margin: 0;">🚑 Fleet & Vehicle Governance (<span id="admin-fleet-count">0</span>)</h3>
+                <span style="font-size: 11px; color: var(--text-secondary);">Safe release blocked automatically when an active dispatch exists</span>
+            </div>
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 16px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Vehicle ID</th>
+                            <th>Type & Driver</th>
+                            <th>Organization</th>
+                            <th>GPS Telemetry</th>
+                            <th>Active Dispatches</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-vehicles-tbody">
+                        <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 14px;">Loading fleet registry...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 5. EMERGENCY MANAGEMENT & SAFE CLOSURE -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+                <h3 style="font-size: 14px; font-weight: 700; margin: 0;">🚨 Emergency Governance & Safe Closure</h3>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                    <select id="admin-emg-status-filter" class="form-control" style="font-size: 11px; padding: 4px 8px; width: 145px;" onchange="loadAdminOverview()">
+                        <option value="ACTIVE">Active Open Calls</option>
+                        <option value="ALL">All Calls (History)</option>
+                        <option value="DISPATCHED">Dispatched</option>
+                        <option value="AWAITING_ASSIGNMENT">Awaiting Unit</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+                    <button id="btn-admin-bulk-close-test" class="btn btn-amber" style="padding: 4px 10px; font-size: 11px;" onclick="adminBulkCloseConfirmedTests()">🧹 Bulk-Close Selected Test Calls</button>
+                </div>
+            </div>
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 16px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Request ID</th>
+                            <th>Type / Priority</th>
+                            <th>Location & Hospital</th>
+                            <th>Vehicle</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Safe Closure</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-emergencies-tbody">
+                        <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 14px;">Loading emergency governance ledger...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 6. AUDIT & STATUS TRANSITION HISTORY -->
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">📜 Recent Status Audit History</h3>
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 16px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Transition</th>
+                            <th>Changed By</th>
+                            <th>Comments</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-audit-tbody">
+                        <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 14px;">Loading audit trail...</td></tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </main>
@@ -769,12 +1115,520 @@
         </div>
     </div>
 
+    <!-- ==================================================================== -->
+    <!-- 4. OPERATOR PORTAL (REAL-TIME SUPERVISION & INTERVENTION)             -->
+    <!-- ==================================================================== -->
+    <main id="view-operator-portal" class="view-container">
+        
+        <!-- OPERATOR LOGIN BOX -->
+        <div id="operator-login-box" class="card" style="max-width: 420px; margin: 30px auto; display: none;">
+            <div class="card-title"><span>🚨</span><div>Emergency Operator Login</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Authorized emergency dispatch authority. Monitor active dispatches, supervise clusters, and execute priority overrides.
+            </p>
+            <div class="form-group">
+                <label class="form-label">Operator Admin Email</label>
+                <input type="email" id="operator-login-email" class="form-control" placeholder="admin@gnoida.gov.in" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="operator-login-pwd" class="form-control" placeholder="Enter operator password" />
+            </div>
+            <button class="btn btn-amber" style="width: 100%; font-weight: 700; margin-top: 6px;" onclick="submitOperatorLogin()">Login as Operator</button>
+            <div id="operator-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+        </div>
+
+        <!-- OPERATOR DASHBOARD VIEW (WHEN AUTHENTICATED) -->
+        <div id="operator-dashboard-view" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <h2 style="font-size: 18px; font-weight: 700;">🚨 Emergency Operations Command Center</h2>
+                    <p style="font-size: 12px; color: var(--text-secondary);">
+                        Live incident triage, automated dispatch supervision, proximity clustering, and fleet management.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="loadOperatorDashboard()">🔄 Refresh Operations</button>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="logoutOperator()">Logout</button>
+                </div>
+            </div>
+
+            <!-- KPI ROW -->
+            <div class="kpi-row" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));">
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #38bdf8;" id="op-kpi-total">—</div>
+                    <div class="kpi-tile-lbl">Total Requests</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #ef4444;" id="op-kpi-critical">—</div>
+                    <div class="kpi-tile-lbl">Critical / High</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #fbbf24;" id="op-kpi-pending">—</div>
+                    <div class="kpi-tile-lbl">Pending Triage</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #60a5fa;" id="op-kpi-active">—</div>
+                    <div class="kpi-tile-lbl">Active En Route</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #34d399;" id="op-kpi-avail">—</div>
+                    <div class="kpi-tile-lbl">Available Fleet</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #f97316;" id="op-kpi-assigned">—</div>
+                    <div class="kpi-tile-lbl">Dispatched Fleet</div>
+                </div>
+                <div class="kpi-tile">
+                    <div class="kpi-tile-num" style="color: #a78bfa;" id="op-kpi-completed">—</div>
+                    <div class="kpi-tile-lbl">Completed Calls</div>
+                </div>
+            </div>
+
+            <!-- OPERATOR LIVE FLEET & INCIDENTS MAP -->
+            <div class="card" style="margin-bottom: 16px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                    <div class="card-title" style="margin: 0; font-size: 14px;">
+                        <span>🛰️</span><div>Live Fleet GPS & Active Incident Map</div>
+                    </div>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span id="op-traffic-status-badge" class="badge badge-amber">Live Traffic: Unavailable</span>
+                        <span style="font-size: 10px; color: var(--text-muted);">Actual PostgreSQL GPS coordinates</span>
+                    </div>
+                </div>
+                <div id="map-operator-live" class="map-frame" style="height: 300px;"></div>
+            </div>
+
+            <!-- GROUPED COMMON INCIDENTS (SAME-LOCATION DETECTION) -->
+            <div id="op-common-incidents-section" class="card" style="margin-bottom: 16px; border-left: 4px solid #3b82f6;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                    <div class="card-title" style="margin: 0; font-size: 14px;">
+                        <span>🗂️</span><div>Potential Related Reports & Confirmed Common Incidents</div>
+                    </div>
+                    <span style="font-size: 10px; color: var(--text-muted);">100m proximity + type + time + detail correlation • Operator confirmation required • Original reports preserved</span>
+                </div>
+                <div id="op-common-incidents-grid" class="common-incident-cards-grid">
+                    <div style="color: var(--text-muted); font-size: 12px; padding: 8px;">No grouped common incidents detected yet.</div>
+                </div>
+            </div>
+
+            <!-- INCIDENT CLUSTER SUPERVISION PANEL -->
+            <div class="card" style="margin-bottom: 16px; border-left: 4px solid #fbbf24; background: rgba(30, 27, 75, 0.4);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="card-title" style="margin: 0; font-size: 14px;">
+                        <span>⚠️</span><div>Proximity Incident Clusters (Multiple Calls in 400m Radius)</div>
+                    </div>
+                    <span style="font-size: 10px; color: var(--text-muted);">Non-merging correlated grouping</span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Cluster Code</th>
+                                <th>Category</th>
+                                <th>Centroid Coordinates</th>
+                                <th>Total Affected (Est.)</th>
+                                <th>Aggregated Severity</th>
+                                <th>Linked Calls</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="op-clusters-tbody">
+                            <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 12px;">No active proximity clusters detected.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- EMERGENCY REQUESTS FILTER & TABLE -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                <h3 style="font-size: 14px; font-weight: 700; margin: 0;">Live Emergency Calls & Dispatch Ledger</h3>
+                
+                <!-- FILTERS -->
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <select id="op-filter-priority" class="form-control" style="font-size: 11px; padding: 4px 8px; width: 120px;" onchange="loadOperatorDashboard()">
+                        <option value="">All Priorities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                    <select id="op-filter-category" class="form-control" style="font-size: 11px; padding: 4px 8px; width: 120px;" onchange="loadOperatorDashboard()">
+                        <option value="">All Categories</option>
+                        <option value="MEDICAL">Medical</option>
+                        <option value="ACCIDENT">Accident</option>
+                        <option value="FIRE">Fire</option>
+                        <option value="CRIME">Crime</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                    <select id="op-filter-status" class="form-control" style="font-size: 11px; padding: 4px 8px; width: 130px;" onchange="loadOperatorDashboard()">
+                        <option value="">All Statuses</option>
+                        <option value="ACTIVE">Active (Ongoing)</option>
+                        <option value="AWAITING_ASSIGNMENT">Awaiting Unit</option>
+                        <option value="DISPATCHED">Dispatched</option>
+                        <option value="EN_ROUTE">En Route</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="RESOLVED">Resolved</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 0; overflow-x: auto; margin-bottom: 20px;">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Type</th>
+                            <th>Priority (Clinical)</th>
+                            <th>Dynamic Urgency</th>
+                            <th>Location</th>
+                            <th>Group / Evidence</th>
+                            <th>Victims / Condition</th>
+                            <th>Status</th>
+                            <th>Assigned Vehicle</th>
+                            <th>Destination Hospital</th>
+                            <th>Received At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="op-requests-tbody">
+                        <tr><td colspan="12" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading emergency ledger...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- COMMON INCIDENT DETAILS & EVIDENCE GALLERY VIEW -->
+        <div id="operator-incident-detail-view" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-outline" style="padding: 5px 10px; font-size: 11px;" onclick="closeCommonIncidentDetail()">← Back to Command Center</button>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h2 style="font-size: 18px; font-weight: 800; margin: 0;" id="inc-detail-title">INC-0000</h2>
+                            <span class="badge badge-amber" id="inc-detail-status-badge">PENDING_REVIEW</span>
+                            <span class="badge badge-red" id="inc-detail-severity-badge">HIGH</span>
+                            <span class="badge badge-blue" id="inc-detail-type-badge">ACCIDENT</span>
+                            <span class="badge badge-green" id="inc-detail-report-count-badge">0 Reports</span>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;" id="inc-detail-reason">
+                            Proximity and detail correlation summary
+                        </div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button class="btn btn-green" style="padding: 5px 12px; font-size: 11px;" onclick="confirmCurrentCommonIncident()">✓ Confirm Common Incident</button>
+                    <button class="btn btn-primary-red" style="padding: 5px 12px; font-size: 11px;" onclick="rejectCurrentCommonIncident()">✕ Reject Grouping</button>
+                </div>
+            </div>
+
+            <!-- TOP GRID: MAP + METADATA / OPERATOR UPDATE -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-bottom: 14px;">
+                <div class="card" style="padding: 8px;">
+                    <div id="map-common-incident" class="map-frame" style="height: 290px;"></div>
+                    <div style="font-size: 11px; color: var(--text-secondary); margin-top: 6px; display: flex; justify-content: space-between;">
+                        <span>Centroid & Individual Report Locations</span>
+                        <span id="inc-detail-coords" style="color: #60a5fa;">—</span>
+                    </div>
+                </div>
+
+                <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+                    <div>
+                        <div class="card-title" style="font-size: 14px; margin-bottom: 8px;"><span>📝</span><div>Incident Metadata & Operator Review</div></div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label">Incident Location Title</label>
+                            <input type="text" id="inc-edit-location" class="form-control" />
+                        </div>
+                        <div class="form-grid-2">
+                            <div class="form-group" style="margin-bottom: 8px;">
+                                <label class="form-label">Incident Severity</label>
+                                <select id="inc-edit-severity" class="form-control">
+                                    <option value="CRITICAL">CRITICAL</option>
+                                    <option value="HIGH">HIGH</option>
+                                    <option value="MEDIUM">MEDIUM</option>
+                                    <option value="LOW">LOW</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 8px;">
+                                <label class="form-label">Total Affected (Est.)</label>
+                                <input type="text" id="inc-detail-affected" class="form-control" readonly />
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label">Operator Supervisory Notes</label>
+                            <textarea id="inc-edit-notes" class="form-control" rows="2" placeholder="Add verification notes without modifying original reports..."></textarea>
+                        </div>
+                    </div>
+                    <button class="btn btn-blue" style="width: 100%;" onclick="saveCurrentCommonIncidentInfo()">💾 Save Incident Metadata (Preserve Reports)</button>
+                </div>
+            </div>
+
+            <!-- ALL RELATED INDIVIDUAL REPORTS -->
+            <div class="card" style="margin-bottom: 14px; padding: 12px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div class="card-title" style="margin: 0; font-size: 14px;"><span>📋</span><div>Related Individual Emergency Reports (Original Submissions Intact)</div></div>
+                    <span style="font-size: 10px; color: var(--text-muted);">Each user's report is stored separately and can be detached individually</span>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Report Ref</th>
+                                <th>Reporting User & Contact</th>
+                                <th>Submitted At</th>
+                                <th>Priority / Condition</th>
+                                <th>Location & Coords</th>
+                                <th>Description & Notes</th>
+                                <th>Media</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inc-detail-reports-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- COMMON INCIDENT EVIDENCE GALLERY -->
+            <div class="card" style="padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+                    <div class="card-title" style="margin: 0; font-size: 14px;"><span>🖼️</span><div>Common Incident Evidence Gallery</div></div>
+                    <span class="badge badge-blue" id="inc-detail-evidence-count-badge">0 Media Files</span>
+                </div>
+                <div id="inc-detail-evidence-grid" class="gallery-media-grid">
+                    <div style="color: var(--text-muted); font-size: 12px;">No photos or videos uploaded for this incident.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MEDIA LIGHTBOX MODAL FOR FULL-SIZE PHOTO PREVIEW -->
+    <div id="modal-media-lightbox" class="modal-overlay" onclick="if(event.target===this) closeMediaLightbox()">
+        <div class="modal-box" style="max-width: 760px; padding: 14px;">
+            <button class="modal-close" onclick="closeMediaLightbox()">✕</button>
+            <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;" id="lightbox-caption">Evidence Preview</div>
+            <img id="lightbox-img" alt="Evidence Full Preview" style="width: 100%; max-height: 70vh; object-fit: contain; border-radius: 6px; background: #000;" />
+        </div>
+    </div>
+
+    <!-- OPERATOR MODALS -->
+    <!-- 1. PRIORITY OVERRIDE MODAL -->
+    <div id="modal-op-override" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeOpOverrideModal()">✕</button>
+            <div class="card-title"><span>⚡</span><div>Override Emergency Priority</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Authorized operator discretion. Reason is permanently logged in the audit trail.
+            </p>
+            <input type="hidden" id="op-override-id" value="" />
+            <div class="form-group">
+                <label class="form-label">New Priority Level *</label>
+                <select id="op-override-newpriority" class="form-control">
+                    <option value="CRITICAL">Critical (Immediate Life-Threat)</option>
+                    <option value="HIGH">High (Urgent Response)</option>
+                    <option value="MEDIUM">Medium (Prompt Response)</option>
+                    <option value="LOW">Low (Non-Urgent)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mandatory Justification Reason *</label>
+                <textarea id="op-override-reason" class="form-control" rows="3" placeholder="Provide clinical or on-scene justification for manual priority change..."></textarea>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeOpOverrideModal()">Cancel</button>
+                <button class="btn btn-amber" style="flex: 1.5;" onclick="submitOpPriorityOverride()">Apply Override</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MANUAL VEHICLE REASSIGNMENT MODAL -->
+    <div id="modal-op-reassign" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeOpReassignModal()">✕</button>
+            <div class="card-title"><span>🚑</span><div>Manual Vehicle Reassignment</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Reassign to another available emergency unit. Previous unit will be set to Available immediately.
+            </p>
+            <input type="hidden" id="op-reassign-emg-id" value="" />
+            <div class="form-group">
+                <label class="form-label">Select Replacement Vehicle *</label>
+                <select id="op-reassign-vehicle-select" class="form-control">
+                    <option value="">Loading available fleet...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reassignment Reason</label>
+                <input type="text" id="op-reassign-reason" class="form-control" value="Operator manual fleet re-allocation" />
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeOpReassignModal()">Cancel</button>
+                <button class="btn btn-blue" style="flex: 1.5;" onclick="submitOpVehicleReassign()">Reassign Unit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. HOSPITAL DESTINATION SELECTION MODAL -->
+    <div id="modal-op-hospital" class="modal-overlay">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeOpHospitalModal()">✕</button>
+            <div class="card-title"><span>🏥</span><div>Designate Destination Hospital</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Select destination hospital. Leg 2 optimized route will be recalculated from incident scene to this hospital.
+            </p>
+            <input type="hidden" id="op-hospital-emg-id" value="" />
+            <div class="form-group">
+                <label class="form-label">Registered Hospital *</label>
+                <select id="op-hospital-select" class="form-control">
+                    <option value="">Loading registered hospitals...</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <button class="btn btn-outline" style="flex: 1;" onclick="closeOpHospitalModal()">Cancel</button>
+                <button class="btn btn-green" style="flex: 1.5;" onclick="submitOpSelectHospital()">Confirm Destination</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. OPERATOR EMERGENCY DETAIL & LIFECYCLE MODAL -->
+    <div id="modal-op-emergency-detail" class="modal-overlay" onclick="if(event.target===this) closeOpEmergencyDetailModal()">
+        <div class="modal-box" style="max-width: 680px;">
+            <button class="modal-close" onclick="closeOpEmergencyDetailModal()">✕</button>
+            <div class="card-title" style="margin-bottom: 8px;"><span>🚨</span><div id="op-detail-title">Emergency Request Details</div></div>
+            <div id="op-detail-body" style="font-size: 12px; line-height: 1.65;">Loading emergency details...</div>
+            <div id="op-detail-actions" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color);"></div>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- 5. DRIVER PORTAL (AUTHENTICATED ACTIVE DISPATCH CONSOLE)              -->
+    <!-- ==================================================================== -->
+    <main id="view-driver-portal" class="view-container">
+
+        <!-- DRIVER LOGIN BOX -->
+        <div id="driver-login-box" class="card" style="max-width: 420px; margin: 30px auto; display: none;">
+            <div class="card-title"><span>🚒</span><div>Emergency Driver Console</div></div>
+            <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">
+                Vehicle operator terminal. Authenticate with your assigned Vehicle ID and Driver PIN.
+            </p>
+            <div class="form-group">
+                <label class="form-label">Vehicle ID *</label>
+                <input type="text" id="driver-login-vid" class="form-control" placeholder="e.g. AMB-0001, FIRE-0001, POL-0001" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Driver PIN *</label>
+                <input type="password" id="driver-login-pin" class="form-control" placeholder="Enter assigned Driver PIN" />
+            </div>
+            <button class="btn btn-blue" style="width: 100%; font-weight: 700;" onclick="submitDriverLogin()">Authenticate Driver Session</button>
+            <div id="driver-login-err" style="color: #f87171; font-size: 11px; margin-top: 8px; display: none;"></div>
+        </div>
+
+        <!-- DRIVER DISPATCH CONSOLE (WHEN AUTHENTICATED) -->
+        <div id="driver-dispatch-view" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                <div>
+                    <h2 style="font-size: 18px; font-weight: 700;">🚒 Active Dispatch Response Console</h2>
+                    <p style="font-size: 12px; color: var(--text-secondary);" id="driver-unit-header">
+                        Vehicle: <strong style="color: #38bdf8;" id="driver-unit-id">—</strong> • Operator: <strong id="driver-operator-name">—</strong>
+                    </p>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button id="btn-driver-gps-toggle" type="button" class="btn btn-green" style="padding: 4px 10px; font-size: 11px;" onclick="toggleDriverLiveGps()">📡 Start Live GPS</button>
+                    <button class="btn btn-blue" style="padding: 4px 10px; font-size: 11px;" onclick="loadDriverDispatch()">🔄 Refresh Call</button>
+                    <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="logoutDriver()">Logout</button>
+                </div>
+            </div>
+
+            <!-- LIVE DRIVER GPS TELEMETRY STATUS -->
+            <div id="driver-gps-bar" class="card" style="margin-bottom: 12px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 12px;">
+                    <strong>Live Vehicle GPS Telemetry:</strong>
+                    <span id="driver-gps-status" style="color: var(--text-secondary);">Not started. Click "Start Live GPS" to stream real device coordinates.</span>
+                </div>
+                <span id="driver-gps-accuracy-badge" class="badge badge-blue" style="display: none;">Accuracy: ±--m</span>
+            </div>
+
+            <!-- NO ACTIVE DISPATCH STATE -->
+            <div id="driver-no-dispatch" class="card" style="text-align: center; padding: 40px; display: none;">
+                <div style="font-size: 38px; margin-bottom: 8px;">✅</div>
+                <h3 style="color: #34d399; font-size: 16px; margin-bottom: 4px;">Unit Available & Standing By</h3>
+                <p style="color: var(--text-secondary); font-size: 12px;">
+                    No active emergency calls currently dispatched to this unit. You will be alerted upon emergency allocation.
+                </p>
+            </div>
+
+            <!-- ACTIVE EMERGENCY CALL DISPLAY -->
+            <div id="driver-active-card" style="display: none;">
+                <!-- EMERGENCY SUMMARY BANNER -->
+                <div class="card" style="margin-bottom: 12px; padding: 14px 18px; background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(17, 26, 51, 0.95)); border-left: 4px solid #ef4444;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px;">
+                        <div>
+                            <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Active Emergency Call</div>
+                            <h2 style="color: #f87171; font-size: 18px; margin: 2px 0;" id="driver-emg-uid">—</h2>
+                            <div style="font-size: 13px; color: white;" id="driver-emg-category">—</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="badge badge-red" id="driver-emg-priority">CRITICAL</span>
+                            <div style="font-size: 18px; font-weight: 800; color: #fbbf24; margin-top: 4px;" id="driver-emg-eta">— min</div>
+                            <div style="font-size: 10px; color: var(--text-muted);">Scene ETA (Leg 1)</div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color); font-size: 12px; line-height: 1.6;">
+                        <div><strong>Incident Scene:</strong> <span id="driver-emg-location" style="color: white;">—</span></div>
+                        <div><strong>Reported Condition:</strong> <span id="driver-emg-condition" style="color: #fbbf24;">—</span></div>
+                        <div><strong>Victims Affected:</strong> <span id="driver-emg-people" style="color: white;">1</span></div>
+                        <div><strong>Caller Phone:</strong> <span id="driver-emg-phone" style="color: #60a5fa;">—</span></div>
+                        <div><strong>Current Status:</strong> <span class="badge badge-green" id="driver-emg-status">DISPATCHED</span></div>
+                        <div><strong>Hospital Destination:</strong> <span id="driver-emg-hospital" style="color: #a78bfa;">—</span></div>
+                    </div>
+
+                    <div id="driver-emg-notes-container" style="margin-top: 8px; font-size: 11px; color: var(--text-secondary); display: none;">
+                        <strong>Scene Notes / Evidence:</strong> <span id="driver-emg-notes"></span>
+                    </div>
+                </div>
+
+                <!-- DRIVER DUAL-LEG ROUTE MAP -->
+                <div class="card" style="padding: 8px; margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 6px;">
+                        <div>
+                            <span style="color: #10b981; font-weight: 700;">━━ Leg 1 (Vehicle → Scene)</span> &nbsp;&nbsp;
+                            <span style="color: #3b82f6; font-weight: 700;">┈┈ Leg 2 (Scene → Hospital)</span>
+                        </div>
+                        <span class="badge badge-blue">Optimized Corridor</span>
+                    </div>
+                    <div id="map-driver-dispatch" class="map-frame" style="height: 380px;"></div>
+                </div>
+
+                <!-- DRIVER LIFECYCLE ACTION BUTTONS -->
+                <div class="card" style="padding: 14px 18px;">
+                    <div class="card-title" style="margin-bottom: 10px; font-size: 13px;"><span>📍</span><div>Update Response Status (Assigned Driver Only)</div></div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button id="btn-driver-arrived" class="btn btn-green" style="flex: 1; padding: 10px;" onclick="submitDriverStatusUpdate('ARRIVED')">
+                            📍 1. Mark Arrived at Scene
+                        </button>
+                        <button id="btn-driver-transporting" class="btn btn-blue" style="flex: 1; padding: 10px;" onclick="submitDriverStatusUpdate('TRANSPORTING_PATIENT')">
+                            🏥 2. Start Patient Transport (To Hospital)
+                        </button>
+                        <button id="btn-driver-complete" class="btn btn-outline" style="flex: 1; padding: 10px;" onclick="submitDriverStatusUpdate('COMPLETED')">
+                            ✅ 3. Mark Emergency Completed
+                        </button>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">
+                        * Only the driver authenticated to this unit can update status transitions. Completed calls immediately release the unit to Available status.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast-container"></div>
 
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- App Master JS -->
-    <script src="/static/js/app.js"></script>
+    <!-- libphonenumber-js for strict Indian mobile validation -->
+    <script src="/static/js/libphonenumber-min.js?v=20261208_v4"></script>
+    <!-- App Master JS (with cache-busting) -->
+    <script src="/static/js/app.js?v=20261219_v11"></script>
 </body>
 </html>

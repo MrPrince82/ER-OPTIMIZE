@@ -1,0 +1,45 @@
+# Core Web & API Framework
+Django==6.1.1
+djangorestframework==3.18.1
+django-cors-headers==4.9.0
+
+# Database & Environment
+psycopg2-binary==2.9.13
+dj-database-url==3.1.2
+python-dotenv==1.2.4
+sqlparse==0.6.0
+asgiref==3.12.1
+tzdata==2026.4
+
+# Production WSGI Server (Linux/Render deployment)
+gunicorn==21.2.0
+
+# GIS, Spatial & Network Routing
+networkx==3.6.1
+osmnx==2.1.1
+geopandas==1.1.4
+shapely==2.1.2
+pyproj==3.8.0
+pyogrio==0.13.0
+
+# Machine Learning & Scientific Computing
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.6
+scikit-learn==1.9.1
+xgboost==3.4.1
+joblib==1.6.0
+cloudpickle==3.1.2
+threadpoolctl==3.7.0
+narwhals==2.26.0
+
+# HTTP & Utilities
+requests==2.34.2
+phonenumbers==9.0.45
+urllib3==2.8.0
+certifi==2026.7.22
+charset-normalizer==3.5.1
+idna==3.20
+packaging==26.3
+python-dateutil==2.9.0.post0
+six==1.17.0

@@ -23,3 +23,17 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Environment variables & local secrets
+.env
+*.env.local
+
+# Backups
+*.bak
+backend/backups/
+backend/media/
+
+# Local database and database backups
+backend/db.sqlite3
+backups/
+*.sqlite3

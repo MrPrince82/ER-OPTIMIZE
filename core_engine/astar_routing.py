@@ -3,18 +3,18 @@ import math
 import heapq
 import pandas as pd
 import networkx as nx
-from traffic_provider import BaseTrafficDataProvider, SimulationTrafficDataProvider
+from traffic_provider import BaseTrafficDataProvider, OSMFreeFlowTrafficProvider
 
 
 class MLRouteOptimizer:
     """
-    Emergency route optimizer combining OpenStreetMap road graph with AI/ML travel-time predictions.
-    Computes optimal emergency corridors using A* search with dynamic traffic edge weighting.
-    Hazard/obstacle avoidance logic has been permanently removed.
+    Emergency route optimizer combining OpenStreetMap road graph with A* search.
+    Uses configured live traffic data when available; otherwise uses OpenStreetMap
+    road-network lengths and speed limits without fabricating live traffic.
     """
     def __init__(self, graph, traffic_provider: BaseTrafficDataProvider = None):
         self.graph = graph
-        self.traffic_provider = traffic_provider or SimulationTrafficDataProvider()
+        self.traffic_provider = traffic_provider or OSMFreeFlowTrafficProvider()
         self.max_speed_ms = 100 * (1000 / 3600)  # 100 km/h in m/s heuristic bound
         self.last_condition = None
 
@@ -80,11 +80,15 @@ class MLRouteOptimizer:
                 priority=priority
             ) for rec in edge_records]
 
+        has_live_traffic = bool(getattr(self.traffic_provider, 'is_live_traffic', False))
         for (u, v, k, data), rec, time_sec in zip(edges, edge_records, times):
             length = rec['length_meters']
             speed_kmh = (length / max(1.0, time_sec)) * 3.6
 
-            if speed_kmh < 18.0:
+            if not has_live_traffic:
+                traffic_level = 'Unavailable'
+                effective_time = time_sec
+            elif speed_kmh < 18.0:
                 traffic_level = 'High'
                 effective_time = time_sec * (1.0 + 0.45 * congestion_penalty)
             elif speed_kmh < 35.0:
@@ -154,14 +158,17 @@ class MLRouteOptimizer:
 
     def calculate_route_metrics(self, path):
         """Calculates distance, travel time, and traffic breakdown for a node path."""
+        has_live_traffic = bool(getattr(self.traffic_provider, 'is_live_traffic', False))
+        default_traffic = 'Low' if has_live_traffic else 'Unavailable'
+
         if not path:
-            return 0.0, 0.0, 'Low', 0.0, []
+            return 0.0, 0.0, ('Unavailable' if not has_live_traffic else 'Low'), 0.0, []
 
         if len(path) == 1:
             node = path[0]
             lat = self.graph.nodes[node]['y']
             lon = self.graph.nodes[node]['x']
-            return 0.1, 1.0, 'Low', 25.0, [[lat, lon]]
+            return 0.1, 1.0, default_traffic, 25.0, [[lat, lon]]
 
         total_length_m = 0.0
         total_time_sec = 0.0
@@ -187,7 +194,10 @@ class MLRouteOptimizer:
         eta_min = round(total_time_sec / 60.0, 1)
         avg_speed = round((dist_km / (eta_min / 60.0)), 1) if eta_min > 0 else 40.0
 
-        if high_traffic_count > len(path) * 0.25:
+        has_live_traffic = bool(getattr(self.traffic_provider, 'is_live_traffic', False))
+        if not has_live_traffic:
+            traffic_summary = 'Unavailable'
+        elif high_traffic_count > len(path) * 0.25:
             traffic_summary = 'High'
         elif med_traffic_count > len(path) * 0.3:
             traffic_summary = 'Medium'
@@ -206,11 +216,12 @@ class MLRouteOptimizer:
         if start_node == goal_node:
             node_lat = self.graph.nodes[start_node]['y']
             node_lon = self.graph.nodes[start_node]['x']
+            has_live = bool(getattr(self.traffic_provider, 'is_live_traffic', False))
             return [{
                 'name': 'Route A',
                 'distance_km': 0.1,
                 'eta_minutes': 1.0,
-                'traffic_condition': 'Low',
+                'traffic_condition': 'Low' if has_live else 'Unavailable',
                 'average_speed_kmh': 25.0,
                 'path_nodes': [start_node],
                 'coordinates': [[node_lat, node_lon]],

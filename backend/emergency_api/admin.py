@@ -1,3 +1,6 @@
 from django.contrib import admin
+from .models import CommonIncident, EmergencyEvidence, EmergencyRequest
 
-# Register your models here.
+admin.site.register(CommonIncident)
+admin.site.register(EmergencyEvidence)
+admin.site.register(EmergencyRequest)
